@@ -7,7 +7,7 @@ Each project documents its own deployment, data, backups and scheduled jobs in i
 | Project | Host name | Repository |
 |---|---|---|
 | Author's site | the bare domain (until it exists, a redirect to LifeBase) | — |
-| LifeBase | `lifebase.` subdomain | [LifeBase](https://github.com/BeckDenis/LifeBase), its `docs/OPERATIONS.md` |
+| LifeBase | `lifebase.` subdomain | [LifeBase](https://github.com/Pcinnabon/LifeBase), its `docs/OPERATIONS.md` |
 
 ## 1. Server and domain
 
