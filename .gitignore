@@ -1,0 +1,2 @@
+# Server settings with real values never go to Git (see edge/.env.example).
+.env

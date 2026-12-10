@@ -1,0 +1,78 @@
+# Continuous integration: runs on every pull request and on every change to main.
+# Third-party actions are pinned to full commit SHAs (the comment shows the version).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (pre-commit hooks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      # gitleaks is skipped here: the "secrets" job scans the full history.
+      - name: Run hooks on all files
+        run: |
+          pip install pre-commit==4.7.0
+          pre-commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: gitleaks
+
+  edge:
+    name: Shared Caddy configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate docker-compose.yml
+        working-directory: edge
+        run: ROOT_DOMAIN=example.test docker compose config --quiet
+
+      - name: Validate the Caddyfile with the same image
+        working-directory: edge
+        run: |
+          image=$(ROOT_DOMAIN=example.test docker compose config --images | head -n 1)
+          docker run --rm -e ROOT_DOMAIN=example.test \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            "$image" caddy validate --config /etc/caddy/Caddyfile
+
+  secrets:
+    name: Secret scan (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Official release binary, verified against the published checksum.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -sSfL "$base/$archive" -o "$archive"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" -o checksums.txt
+          grep " $archive\$" checksums.txt | sha256sum --check
+          tar -xzf "$archive" gitleaks
+
+      - name: Run gitleaks
+        run: ./gitleaks git . --redact --verbose

@@ -1,0 +1,44 @@
+# The shared entry point of the server: one Caddy for every site and project.
+# It alone publishes ports 80 and 443, gets and renews the HTTPS certificates of every
+# host name, and forwards each request by host name to a project's own web container
+# over the shared Docker network "edge". Projects never publish ports themselves.
+#
+# Settings come from edge/.env on the server (see .env.example). Started from this
+# directory on the server:
+#   docker compose up -d --wait
+# See docs/SERVER.md, section "Shared entry point".
+
+name: edge
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      ROOT_DOMAIN: ${ROOT_DOMAIN:?set ROOT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and Caddy state survive restarts (no repeated certificate requests).
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    restart: unless-stopped
+    logging:
+      # Docker keeps at most 3 x 10 MB of logs.
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Projects join it as an external network, with an alias Caddy forwards to.
+  edge:
+    name: edge
+
+volumes:
+  caddy_data:
+  caddy_config:

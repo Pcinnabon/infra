@@ -1,0 +1,33 @@
+# Checks that Git runs before every commit. Install once after cloning:
+#   pip install pre-commit; pre-commit install
+# Run all checks manually: pre-commit run --all-files
+
+repos:
+  # Basic file hygiene.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  # Secret detection (tokens, keys, passwords) in staged changes.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # Everything is in English except the Russian README.
+      - id: english-only
+        name: no Cyrillic outside README.ru.md
+        language: pygrep
+        entry: '[\xD0-\xD3][\x80-\xBF]'
+        types: [text]
+        exclude: ^README\.ru\.md$

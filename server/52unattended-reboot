@@ -1,0 +1,6 @@
+// Install security updates daily and reboot at night when a new kernel needs it.
+// 22:00 UTC is night in the main users' time zone.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "22:00";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
