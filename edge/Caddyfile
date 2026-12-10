@@ -10,7 +10,7 @@
 	redir https://lifebase.{$ROOT_DOMAIN}{uri} 302
 }
 
-# LifeBase (github.com/BeckDenis/LifeBase): its web container, alias lifebase-web.
+# LifeBase (github.com/Pcinnabon/LifeBase): its web container, alias lifebase-web.
 lifebase.{$ROOT_DOMAIN} {
 	reverse_proxy lifebase-web:80
 	log {
