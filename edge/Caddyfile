@@ -13,8 +13,15 @@
 # LifeBase (github.com/Pcinnabon/LifeBase): its web container, alias lifebase-web.
 lifebase.{$ROOT_DOMAIN} {
 	reverse_proxy lifebase-web:80
+	# LifeBase addresses can carry one-time secrets (an invite token, Google's code and
+	# state): the access log replaces them with REDACTED, as LifeBase's own logs do.
 	log {
 		output stdout
-		format console
+		format filter {
+			request>uri regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			wrap console
+		}
 	}
 }
